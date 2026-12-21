@@ -95,7 +95,17 @@ export async function GET(_req, { params }) {
   const p = resolve(slug);
   if (!p) return new Response("404", { status: 404, headers: { "content-type": "text/plain" } });
 
-  return new Response(readFileSync(p), {
+  // Every HTML page gets the analytics loader (GA4, same property as www.workelate.com).
+  // Injected here, at the delivery layer, so no generator in scripts/ has to know about it
+  // and a regenerated page can never lose it.
+  let body = readFileSync(p);
+  if (p.endsWith(".html")) {
+    const html = body.toString("utf8");
+    if (!html.includes("/js/analytics.js") && html.includes("</head>"))
+      body = html.replace("</head>", '<script src="/js/analytics.js" defer></script>\n</head>');
+  }
+
+  return new Response(body, {
     status: 200,
     headers: {
       "content-type": MIME[path.extname(p)] || "application/octet-stream",
